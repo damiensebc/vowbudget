@@ -60,6 +60,7 @@ const reg = (route, html, { priority = "0.75", changefreq = "monthly" } = {}) =>
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
 const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Visit ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
 
+const cfAnalytics = config.cloudflareAnalyticsToken ? `\n<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(config.cloudflareAnalyticsToken)}"}'></script>` : "";
 const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome = false }) => `<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -67,7 +68,7 @@ const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome
 <link rel="canonical" href="${esc(siteUrl + canonicalPath)}">
 <meta property="og:type" content="${isHome ? "website" : "article"}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
 <meta name="google-site-verification" content="${esc(config.gscVerification)}">
-<link rel="stylesheet" href="/assets/styles.css">${ldBlocks.map(ld).join("\n")}
+<link rel="stylesheet" href="/assets/styles.css">${ldBlocks.map(ld).join("\n")}${cfAnalytics}
 </head><body>
 <header class="site-header"><div class="container nav-inner">
   <a class="brand" href="/"><span class="brand-mark" style="border-bottom-color:#ec4899;">VB</span><span>${esc(config.brand)}</span></a>
@@ -76,7 +77,7 @@ const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome
 <main>${body}</main>
 <footer class="site-footer"><div class="container"><div class="footer-grid">
   <div><h4>${esc(config.brand)}</h4><p style="color:#94a3b8;margin:0 0 10px;">Free wedding budget allocator, cost-per-guest estimator &amp; monthly savings planner for UK &amp; US couples.</p><a href="/downloads/wedding-12-month-countdown.ics" download>Download Free 12-Month .ics</a></div>
-  <div><h4>Wedding Tools</h4><ul><li><a href="/">Wedding Budget Calculator</a></li><li><a href="/guest-cost-calculator/">Cost-Per-Guest Calculator</a></li><li><a href="/wedding-planners/">Planner White-Label Kit (£${config.tier2LaunchPriceGbp})</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
+  <div><h4>Wedding Tools</h4><ul><li><a href="/">Wedding Budget Calculator</a></li><li><a href="/guest-cost-calculator/">Cost-Per-Guest Calculator</a></li><li><a href="/wedding-planners/">Planner White-Label Kit (£${config.tier2LaunchPriceGbp})</a></li><li><a href="/partners/">Partners &amp; Sponsorships</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
   <div><h4>Popular Budgets</h4><ul>${scenarios.slice(0, 6).map((s) => `<li><a href="/budgets/${s.slug}/">${esc(s.title)}</a></li>`).join("")}</ul></div>
 </div><div class="footer-legal"><p style="margin:0;">100% browser-side calculator — zero cookies, zero data stored. Some links may be partner links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
 <script type="module" src="/assets/app.js"></script></body></html>`;
@@ -177,6 +178,19 @@ reg("/embed/", layout({
 
 writeOut("embed/widget/index.html", `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wedding Mini Budget</title><meta name="description" content="Embeddable wedding budget calculator widget."><link rel="stylesheet" href="/assets/styles.css"><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebApplication", name: "Wedding Mini Widget" })}</script></head><body style="background:#fff;padding:12px;"><div class="card" data-wedding-calc style="box-shadow:none;padding:14px;"><h2 style="margin:0 0 8px;font-size:1rem;">Quick Wedding Budget Check</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="field" style="margin:0;"><label for="wB">Budget</label><input id="wB" type="number" data-field="budget" value="20000" style="width:100%;padding:6px;border:1px solid var(--border-strong);border-radius:6px;"></div><div class="field" style="margin:0;"><label for="wG">Guests</label><input id="wG" type="number" data-field="guests" value="80" style="width:100%;padding:6px;border:1px solid var(--border-strong);border-radius:6px;"></div></div><div style="margin:10px 0;font-size:0.88rem;">Cost/Guest: <strong data-out="perGuest">—</strong> &bull; Save/mo: <strong data-out="moSave">—</strong></div><div style="text-align:right;font-size:0.8rem;"><a href="${esc(siteUrl)}/" target="_blank" rel="noopener">Full Breakdown &rarr;</a></div></div><script type="module" src="/assets/app.js"></script></body></html>`);
 sitemap.push({ loc: `${siteUrl}/embed/widget/`, lastmod: config.lastUpdated, changefreq: "monthly", priority: "0.4" });
+
+reg("/partners/", layout({
+  title: `Partners, Direct Sponsorships & 40% Affiliates | ${config.brand}`,
+  description: "Partner with VowBudget: sponsor UK/US wedding budget pages, license our wedding planner white-label kit, or earn 40% Payhip affiliate commissions.",
+  canonicalPath: "/partners/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "WebPage", name: "VowBudget Partners & Sponsorships", url: `${siteUrl}/partners/` }],
+  body: `<section class="hero hero-compact"><div class="container"><div class="eyebrow">Direct Sponsorships &bull; White-Label &bull; 40% Affiliate</div><h1>Partner With ${esc(config.brand)}</h1><p class="lead">Reach engaged UK &amp; US couples actively planning wedding budgets, guest lists, registries &amp; savings timelines.</p></div></section>
+  <section class="section"><div class="container"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;">
+    <div class="card"><h3>Direct Venue &amp; Brand Sponsors</h3><p>Feature your registry, stationery, insurance, or venue offer across all ${scenarios.length} wedding budget pages.</p><p style="font-weight:700;color:var(--navy);">From £299/mo &bull; Direct invoice</p>${config.contactEmail ? `<a class="btn btn-primary btn-sm" href="mailto:${esc(config.contactEmail)}?subject=VowBudget%20Sponsorship">Enquire Now &rarr;</a>` : `<a class="btn btn-secondary btn-sm" href="/toolkit/">View Command Center &rarr;</a>`}</div>
+    <div class="card"><h3>Wedding Planner White-Label</h3><p>Use our unbranded budget, guest list &amp; timeline templates with unlimited couples under your planning studio name.</p><p style="font-weight:700;color:var(--navy);">£${config.tier2LaunchPriceGbp} one-off &bull; Unlimited couples</p><a class="btn btn-secondary btn-sm" href="/wedding-planners/">View Planner Kit &rarr;</a></div>
+    <div class="card"><h3>40% Payhip Affiliate Program</h3><p>Share VowBudget templates (£${config.tier1LaunchPriceGbp}–£${config.tier2LaunchPriceGbp}) on TikTok, Pinterest, YouTube, or Instagram and earn 40% per sale.</p><p style="font-weight:700;color:var(--navy);">£0 to join &bull; Monthly payouts</p><a class="btn btn-primary btn-sm" href="${esc(config.payhipAffiliateUrl || config.payhipStoreUrl)}" target="_blank" rel="noopener">Open Payhip Store &rarr;</a></div>
+  </div></div></section>`,
+}), { priority: "0.6" });
 
 writeOut("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((e) => `  <url><loc>${esc(e.loc)}</loc><lastmod>${e.lastmod}</lastmod><changefreq>${e.changefreq}</changefreq><priority>${e.priority}</priority></url>`).join("\n")}\n</urlset>\n`);
 writeOut("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
