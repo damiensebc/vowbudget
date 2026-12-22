@@ -10,11 +10,11 @@
   "tier1Name": "VowBudget Ultimate Wedding Command Center",
   "tier1PriceGbp": 39,
   "tier1LaunchPriceGbp": 27,
-  "tier1CheckoutUrl": "https://payhip.com/QuarterKitUK",
+  "tier1CheckoutUrl": "https://payhip.com/b/RFric",
   "tier2Name": "VowBudget Wedding Planner White-Label Kit",
   "tier2PriceGbp": 149,
   "tier2LaunchPriceGbp": 99,
-  "tier2CheckoutUrl": "https://payhip.com/QuarterKitUK",
+  "tier2CheckoutUrl": "https://payhip.com/b/1KkfZ",
   "affiliates": [
     { "id": "zola", "name": "Zola", "badge": "Best free wedding website & registry", "priceNote": "Free website, RSVP & registry tools", "bestFor": "Couples building free RSVP sites, seating charts & cash funds in one place.", "highlights": ["Zero-cost RSVP & guest list manager", "Integrated gift & honeymoon cash registry", "Matching invitations & save-the-dates"], "url": "https://www.zola.com/", "affiliateNote": "Swap with Impact/CJ wedding affiliate link" },
     { "id": "minted", "name": "Minted", "badge": "Designer wedding stationery", "priceNote": "Free sample kit available", "bestFor": "Couples ordering bespoke save-the-dates, invitations, menus & seating charts.", "highlights": ["Free guest addressing included", "Matching digital + print wedding suites", "Frequent 15%–20% seasonal promos"], "url": "https://www.minted.com/wedding", "affiliateNote": "Swap with ShareASale/Impact affiliate (up to 15%)" },
