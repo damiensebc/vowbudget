@@ -1,0 +1,185 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { calculateWeddingBudget } from "../src/lib/weddingEngine.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DIST = path.join(ROOT, "dist");
+const config = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "site.config.json"), "utf8"));
+const scenarios = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "scenarios.json"), "utf8"));
+const siteUrl = config.siteUrl.replace(/\/+$/, "");
+
+const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+const ensureDir = (d) => fs.mkdirSync(d, { recursive: true });
+const writeOut = (rel, c) => { const f = path.join(DIST, rel); ensureDir(path.dirname(f)); fs.writeFileSync(f, c, "utf8"); };
+const copyFile = (s, d) => { const f = path.join(DIST, d); ensureDir(path.dirname(f)); fs.copyFileSync(path.join(ROOT, s), f); };
+
+if (fs.existsSync(DIST)) fs.rmSync(DIST, { recursive: true, force: true });
+ensureDir(DIST);
+copyFile("src/assets/styles.css", "assets/styles.css");
+copyFile("src/assets/app.js", "assets/app.js");
+copyFile("src/lib/weddingEngine.mjs", "assets/weddingEngine.mjs");
+
+writeOut("downloads/wedding-12-month-countdown.ics", `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//VowBudget//12 Month Wedding Checklist//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:w12m@vowbudget
+DTSTAMP:20261222T000000Z
+DTSTART;VALUE=DATE:20270115
+SUMMARY:Month 12: Set Wedding Budget, Guest Estimate & Book Venue
+END:VEVENT
+BEGIN:VEVENT
+UID:w9m@vowbudget
+DTSTAMP:20261222T000000Z
+DTSTART;VALUE=DATE:20270415
+SUMMARY:Month 9: Book Photographer, Catering, DJ/Band & Send Save-the-Dates
+END:VEVENT
+BEGIN:VEVENT
+UID:w6m@vowbudget
+DTSTAMP:20261222T000000Z
+DTSTART;VALUE=DATE:20270715
+SUMMARY:Month 6: Book Flowers, Hair/Makeup, Cake & Attire Fittings
+END:VEVENT
+BEGIN:VEVENT
+UID:w1m@vowbudget
+DTSTAMP:20261222T000000Z
+DTSTART;VALUE=DATE:20271201
+SUMMARY:Month 1: Final Headcount, Seating Chart & Vendor Balance Payments
+END:VEVENT
+END:VCALENDAR
+`);
+
+const sitemap = [];
+const reg = (route, html, { priority = "0.75", changefreq = "monthly" } = {}) => {
+  const norm = route === "/" ? "/" : `/${route.replace(/^\/+|\/+$/g, "")}/`;
+  writeOut(norm === "/" ? "index.html" : `${norm.slice(1)}index.html`, html);
+  sitemap.push({ loc: `${siteUrl}${norm}`, lastmod: config.lastUpdated, changefreq, priority });
+};
+const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
+const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Visit ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
+
+const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome = false }) => `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${esc(siteUrl + canonicalPath)}">
+<meta property="og:type" content="${isHome ? "website" : "article"}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
+<meta name="google-site-verification" content="${esc(config.gscVerification)}">
+<link rel="stylesheet" href="/assets/styles.css">${ldBlocks.map(ld).join("\n")}
+</head><body>
+<header class="site-header"><div class="container nav-inner">
+  <a class="brand" href="/"><span class="brand-mark" style="border-bottom-color:#ec4899;">VB</span><span>${esc(config.brand)}</span></a>
+  <nav class="nav-links"><a href="/#budgets">Budgets (${scenarios.length})</a><a href="/guest-cost-calculator/">Guest Cost</a><a href="/wedding-planners/">Planners</a><a class="btn btn-primary btn-sm" href="/toolkit/">Command Center (£${config.tier1LaunchPriceGbp})</a></nav>
+</div></header>
+<main>${body}</main>
+<footer class="site-footer"><div class="container"><div class="footer-grid">
+  <div><h4>${esc(config.brand)}</h4><p style="color:#94a3b8;margin:0 0 10px;">Free wedding budget allocator, cost-per-guest estimator &amp; monthly savings planner for UK &amp; US couples.</p><a href="/downloads/wedding-12-month-countdown.ics" download>Download Free 12-Month .ics</a></div>
+  <div><h4>Wedding Tools</h4><ul><li><a href="/">Wedding Budget Calculator</a></li><li><a href="/guest-cost-calculator/">Cost-Per-Guest Calculator</a></li><li><a href="/wedding-planners/">Planner White-Label Kit (£${config.tier2LaunchPriceGbp})</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
+  <div><h4>Popular Budgets</h4><ul>${scenarios.slice(0, 6).map((s) => `<li><a href="/budgets/${s.slug}/">${esc(s.title)}</a></li>`).join("")}</ul></div>
+</div><div class="footer-legal"><p style="margin:0;">100% browser-side calculator — zero cookies, zero data stored. Some links may be partner links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
+<script type="module" src="/assets/app.js"></script></body></html>`;
+
+const calcWidget = ({ budget = 20000, guests = 80, cur = "GBP", heading = "Interactive Wedding Budget & Savings Calculator" } = {}) => `<div class="card" data-wedding-calc id="calculator">
+  <h2 style="margin-top:0;">${esc(heading)}</h2>
+  <div class="two-col" style="margin-bottom:14px;">
+    <div>
+      <div class="field"><label for="wbCur">Currency</label><select id="wbCur" data-field="currency" style="width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);"><option value="GBP"${cur === "GBP" ? " selected" : ""}>GBP (£)</option><option value="USD"${cur === "USD" ? " selected" : ""}>USD ($)</option></select></div>
+      <div class="field"><label for="wbBud">Total Wedding Budget</label><input id="wbBud" type="number" step="500" data-field="budget" value="${budget}" style="width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);"></div>
+      <div class="field"><label for="wbG">Guest Count</label><input id="wbG" type="number" min="1" max="1000" data-field="guests" value="${guests}" style="width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);"></div>
+    </div>
+    <div>
+      <div class="field"><label for="wbM">Months Until Wedding</label><input id="wbM" type="number" min="1" max="60" data-field="months" value="12" style="width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);"></div>
+      <div class="field"><label for="wbS">Already Saved</label><input id="wbS" type="number" step="250" data-field="saved" value="0" style="width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);"></div>
+    </div>
+  </div>
+  <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:16px;">
+    <div class="kpi-box"><div class="kpi-label">Cost Per Guest</div><div class="kpi-value" data-out="perGuest">—</div></div>
+    <div class="kpi-box"><div class="kpi-label">Venue &amp; Catering (42%)</div><div class="kpi-value" data-out="venue">—</div></div>
+    <div class="kpi-box"><div class="kpi-label">Safety Buffer (6%)</div><div class="kpi-value" data-out="buffer">—</div></div>
+    <div class="kpi-box highlight"><div class="kpi-label">Save Per Month</div><div class="kpi-value" data-out="moSave">—</div><div style="font-size:0.78rem;color:var(--ink-soft);"><span data-out="wkSave">—</span>/wk</div></div>
+  </div>
+  <table style="width:100%;border-collapse:collapse;"><thead><tr style="text-align:left;border-bottom:2px solid var(--border);"><th>Category</th><th>Share</th><th>Allocation</th><th>Per Guest</th></tr></thead><tbody data-out="breakdown"></tbody></table>
+</div>`;
+
+reg("/", layout({
+  isHome: true,
+  title: `VowBudget — Free Wedding Budget Breakdown & Cost-Per-Guest Calculator`,
+  description: "Plan your entire wedding budget in 60 seconds: 10-category allocation, cost-per-guest math, monthly savings target & 45+ UK/US budget templates.",
+  canonicalPath: "/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "WebApplication", name: "VowBudget Wedding Calculator", url: `${siteUrl}/`, applicationCategory: "LifestyleApplication", offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" } }],
+  body: `<section class="hero"><div class="container">
+    <div class="eyebrow">UK (£) &amp; US ($) &bull; Zero-Stress Wedding Planning</div>
+    <h1>Smart Wedding Budget &amp; Cost-Per-Guest Calculator</h1>
+    <p class="lead">Split any wedding budget across 10 realistic categories, see your exact monthly savings target, and explore ${scenarios.length} tailored UK &amp; US budget guides.</p>
+    <div class="btn-row"><a class="btn btn-primary" href="#calculator">Plan Your Budget</a><a class="btn btn-secondary" href="/toolkit/">Ultimate Command Center (£${config.tier1LaunchPriceGbp})</a><a class="btn btn-secondary" href="/downloads/wedding-12-month-countdown.ics" download>Free 12-Mo .ics</a></div>
+  </div></section>
+  <section class="section"><div class="container">${calcWidget()}</div></section>
+  <section class="section" id="budgets" style="padding-top:0;"><div class="container">
+    <h2>Browse ${scenarios.length} Wedding Budget &amp; City Breakdowns</h2>
+    <input type="search" data-dir-search placeholder="Search budget, guest count or city (e.g. 15k, 100 guest, London)..." style="width:100%;max-width:480px;padding:11px 14px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);margin-bottom:8px;">
+    <p data-dir-count style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 16px;"></p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;">
+      ${scenarios.map((s) => `<a class="card" data-dir-card data-search="${esc(s.title + " " + s.group)}" href="/budgets/${s.slug}/" style="padding:16px;display:block;"><div class="mtd-pill" style="margin-bottom:6px;">${esc(s.group)}</div><div style="font-weight:700;color:var(--navy);">${esc(s.title)}</div><div style="font-size:0.8rem;color:var(--ink-soft);">${s.guests} guests &bull; ${s.cur}</div></a>`).join("\n      ")}
+    </div>
+  </div></section>
+  <section class="section" style="background:var(--surface-alt);"><div class="container"><h2>Free Wedding Websites, Stationery &amp; Registries</h2>${affGrid()}</div></section>`,
+}), { priority: "1.0", changefreq: "weekly" });
+
+for (const s of scenarios) {
+  const sym = s.cur === "USD" ? "$" : "£";
+  const sample = calculateWeddingBudget({ totalBudget: s.budget, guests: s.guests });
+  reg(`/budgets/${s.slug}/`, layout({
+    title: `${s.title} Breakdown (${s.guests} Guests) | ${config.brand}`,
+    description: `Complete ${s.title} breakdown for ${s.guests} guests: ~${sym}${Math.round(sample.costPerGuest)}/guest, ${sym}${Math.round(sample.cateringEstimate).toLocaleString()} venue/catering & ${sym}${Math.round(sample.contingencyBuffer).toLocaleString()} safety buffer.`,
+    canonicalPath: `/budgets/${s.slug}/`,
+    ldBlocks: [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [{ "@type": "Question", name: `How much per guest is a ${s.title} for ${s.guests} guests?`, acceptedAnswer: { "@type": "Answer", text: `Approximately ${sym}${Math.round(sample.costPerGuest)} per guest across all 10 wedding categories including a 6% contingency buffer.` } }] }],
+    body: `<section class="hero hero-compact"><div class="container"><div class="eyebrow">${esc(s.group)} &bull; ${s.guests} Guests</div><h1>${esc(s.title)} Breakdown</h1><p class="lead">Average cost per guest: <strong>${sym}${Math.round(sample.costPerGuest)}</strong>. Customize numbers live below.</p></div></section>
+    <section class="section"><div class="container">${calcWidget({ budget: s.budget, guests: s.guests, cur: s.cur, heading: `Customize Your ${s.title}` })}<div style="margin-top:24px;"><h2>Save Time &amp; Money on Invites &amp; Registry</h2>${affGrid()}</div></div></section>`,
+  }), { priority: "0.8" });
+}
+
+reg("/guest-cost-calculator/", layout({
+  title: `Wedding Cost Per Guest Calculator | ${config.brand}`,
+  description: "See exactly how cutting or adding 10 wedding guests impacts your venue, catering, bar & stationery budget.",
+  canonicalPath: "/guest-cost-calculator/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "WebApplication", name: "Guest Cost Calculator" }],
+  body: `<section class="hero hero-compact"><div class="container"><h1>Wedding Cost-Per-Guest Calculator</h1></div></section><section class="section"><div class="container">${calcWidget()}</div></section>`,
+}));
+
+reg("/wedding-planners/", layout({
+  title: `White-Label Wedding Budget Kit for Wedding Planners | ${config.brand}`,
+  description: "Unlimited-couple white-label Excel budget tracker, vendor payment calendar & timeline kit for independent wedding planners.",
+  canonicalPath: "/wedding-planners/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "Product", name: config.tier2Name, offers: { "@type": "Offer", price: String(config.tier2LaunchPriceGbp), priceCurrency: "GBP" } }],
+  body: `<section class="hero hero-compact"><div class="container"><div class="eyebrow">Unlimited-Couple Licence</div><h1>White-Label Kit for Wedding Planners</h1><a class="btn btn-primary" href="${esc(config.tier2CheckoutUrl)}" target="_blank" rel="noopener">Get Planner Kit — £${config.tier2LaunchPriceGbp}</a></div></section>`,
+}));
+
+reg("/toolkit/", layout({
+  title: `VowBudget Ultimate Wedding Command Center | ${config.brand}`,
+  description: "All-in-one Wedding Budget Excel Tracker, Guest List & RSVP Matrix, Seating Chart Sheet & Vendor Payment Log.",
+  canonicalPath: "/toolkit/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "OfferCatalog", name: "VowBudget Digital Kits" }],
+  body: `<section class="hero hero-compact"><div class="container"><h1>VowBudget Wedding Command Center</h1></div></section><section class="section"><div class="container"><div class="two-col">
+    <div class="card"><div class="mtd-pill">Tier 1 &bull; Couples</div><h2>£${config.tier1LaunchPriceGbp} <span style="font-size:0.9rem;color:var(--ink-soft);text-decoration:line-through;">£${config.tier1PriceGbp}</span></h2><h3>${esc(config.tier1Name)}</h3><ul><li>Master Wedding Budget &amp; Deposit Tracker (.xlsx)</li><li>Guest List, RSVP, Dietary &amp; Table Matrix (.xlsx)</li><li>12-Month Countdown Calendar (.ics)</li><li>Day-of Timeline Template (HTML/PDF)</li></ul><a class="btn btn-primary" href="${esc(config.tier1CheckoutUrl)}" target="_blank" rel="noopener">Get Command Center &rarr;</a></div>
+    <div class="card" style="border:2px solid var(--emerald);"><div class="mtd-pill">Tier 2 &bull; Wedding Planners</div><h2>£${config.tier2LaunchPriceGbp} <span style="font-size:0.9rem;color:var(--ink-soft);text-decoration:line-through;">£${config.tier2PriceGbp}</span></h2><h3>${esc(config.tier2Name)}</h3><ul><li>Unlimited-couple white-label licence</li><li>Unbranded Excel &amp; timeline templates</li></ul><a class="btn btn-primary" href="${esc(config.tier2CheckoutUrl)}" target="_blank" rel="noopener">Get Planner Kit &rarr;</a></div>
+  </div></div></section>`,
+}), { priority: "0.95", changefreq: "weekly" });
+
+reg("/embed/", layout({
+  title: `Free Embeddable Wedding Budget Widget | ${config.brand}`,
+  description: "Add our free wedding budget calculator widget to your bridal blog, venue website, or photography portfolio.",
+  canonicalPath: "/embed/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "WebPage", name: "Free Wedding Widget" }],
+  body: `<section class="hero hero-compact"><div class="container"><h1>Embed the VowBudget Widget</h1></div></section><section class="section"><div class="container"><div class="card"><button type="button" class="btn btn-primary btn-sm" data-copy-target="ec" style="margin-bottom:10px;">Copy Snippet</button><pre class="code-box" id="ec">&lt;iframe src="${esc(siteUrl)}/embed/widget/" width="100%" height="340" style="border:1px solid #cbd5e1;border-radius:12px;" title="Wedding Budget Calculator" loading="lazy"&gt;&lt;/iframe&gt;&lt;p style="font-size:12px;color:#64748b;"&gt;Powered by &lt;a href="${esc(siteUrl)}/" target="_blank" rel="noopener"&gt;VowBudget&lt;/a&gt;&lt;/p&gt;</pre></div></div></section>`,
+}));
+
+writeOut("embed/widget/index.html", `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wedding Mini Budget</title><meta name="description" content="Embeddable wedding budget calculator widget."><link rel="stylesheet" href="/assets/styles.css"><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebApplication", name: "Wedding Mini Widget" })}</script></head><body style="background:#fff;padding:12px;"><div class="card" data-wedding-calc style="box-shadow:none;padding:14px;"><h2 style="margin:0 0 8px;font-size:1rem;">Quick Wedding Budget Check</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="field" style="margin:0;"><label for="wB">Budget</label><input id="wB" type="number" data-field="budget" value="20000" style="width:100%;padding:6px;border:1px solid var(--border-strong);border-radius:6px;"></div><div class="field" style="margin:0;"><label for="wG">Guests</label><input id="wG" type="number" data-field="guests" value="80" style="width:100%;padding:6px;border:1px solid var(--border-strong);border-radius:6px;"></div></div><div style="margin:10px 0;font-size:0.88rem;">Cost/Guest: <strong data-out="perGuest">—</strong> &bull; Save/mo: <strong data-out="moSave">—</strong></div><div style="text-align:right;font-size:0.8rem;"><a href="${esc(siteUrl)}/" target="_blank" rel="noopener">Full Breakdown &rarr;</a></div></div><script type="module" src="/assets/app.js"></script></body></html>`);
+sitemap.push({ loc: `${siteUrl}/embed/widget/`, lastmod: config.lastUpdated, changefreq: "monthly", priority: "0.4" });
+
+writeOut("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((e) => `  <url><loc>${esc(e.loc)}</loc><lastmod>${e.lastmod}</lastmod><changefreq>${e.changefreq}</changefreq><priority>${e.priority}</priority></url>`).join("\n")}\n</urlset>\n`);
+writeOut("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
+writeOut("_headers", `/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n\n/assets/*\n  Cache-Control: public, max-age=604800\n\n/embed/widget/*\n  ! X-Frame-Options\n  Content-Security-Policy: frame-ancestors *\n`);
+writeOut(`${config.indexNowKey}.txt`, `${config.indexNowKey}\n`);
+console.log(`Built ${sitemap.length} pages into dist/.`);
