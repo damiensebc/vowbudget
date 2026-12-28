@@ -17,6 +17,32 @@ const copyFile = (s, d) => { const f = path.join(DIST, d); ensureDir(path.dirnam
 if (fs.existsSync(DIST)) fs.rmSync(DIST, { recursive: true, force: true });
 ensureDir(DIST);
 copyFile("src/assets/styles.css", "assets/styles.css");
+copyFile("src/assets/og-product.png", "assets/og-product.png");
+
+const buildDigitalOffer = ({ name, price, url, sku, currency = "GBP", country = "GB" }) => ({
+  "@type": "Offer",
+  name,
+  sku,
+  price: String(price),
+  priceCurrency: currency,
+  availability: "https://schema.org/InStock",
+  url,
+  shippingDetails: {
+    "@type": "OfferShippingDetails",
+    shippingRate: { "@type": "MonetaryAmount", value: "0", currency },
+    shippingDestination: { "@type": "DefinedRegion", addressCountry: country },
+    deliveryTime: {
+      "@type": "ShippingDeliveryTime",
+      handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
+      transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
+    },
+  },
+  hasMerchantReturnPolicy: {
+    "@type": "MerchantReturnPolicy",
+    applicableCountry: country,
+    returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+  },
+});
 copyFile("src/assets/app.js", "assets/app.js");
 copyFile("src/lib/weddingEngine.mjs", "assets/weddingEngine.mjs");
 
@@ -176,7 +202,22 @@ reg("/wedding-planners/", layout({
   title: `White-Label Wedding Budget Kit for Wedding Planners | ${config.brand}`,
   description: "Unlimited-couple white-label Excel budget tracker, vendor payment calendar & timeline kit for independent wedding planners.",
   canonicalPath: "/wedding-planners/",
-  ldBlocks: [{ "@context": "https://schema.org", "@type": "Product", name: config.tier2Name, offers: { "@type": "Offer", price: String(config.tier2LaunchPriceGbp), priceCurrency: "GBP" } }],
+  ldBlocks: [{
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: config.tier2Name,
+    description: "Unlimited-couple white-label Excel budget tracker, vendor payment calendar & timeline kit for independent wedding planners.",
+    image: [`${siteUrl}/assets/og-product.png`],
+    sku: "VOWBUDGET-PLANNER-KIT",
+    brand: { "@type": "Brand", name: config.brand },
+    offers: buildDigitalOffer({
+      name: config.tier2Name,
+      price: config.tier2LaunchPriceGbp,
+      url: config.tier2CheckoutUrl || config.payhipStoreUrl,
+      sku: "VOWBUDGET-PLANNER-KIT",
+      country: "GB",
+    }),
+  }],
   body: `<section class="hero hero-compact"><div class="container"><div class="eyebrow">Unlimited-Couple Licence</div><h1>White-Label Kit for Wedding Planners</h1><a class="btn btn-primary" href="${esc(config.tier2CheckoutUrl)}" target="_blank" rel="noopener">Get Planner Kit — £${config.tier2LaunchPriceGbp}</a></div></section>`,
 }));
 
