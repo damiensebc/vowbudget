@@ -7,6 +7,8 @@
   "gscVerification": "xQJPJGWTvbEyIzYe28G0F7VBL4RDV-D8AfBz-PX3PGU",
   "indexNowKey": "a4d7f0b15e8342c9d6f4a1b2c5e7d934",
   "cloudflareAnalyticsToken": "375661181cc54ad4bd7ad7953c41ba49",
+  "leadFormAction": "https://regcalc-compliance-api.damiensebc.workers.dev/v1/leads",
+  "skimlinksPublisherId": "315531X1804425",
   "contactEmail": "damiensebc@gmail.com",
   "payhipAffiliateUrl": "https://payhip.com/auth/register/af6b29cac9a47df",
   "payhipStoreUrl": "https://payhip.com/QuarterKitUK",

@@ -72,6 +72,7 @@ const renderAmazonProducts = () => {
 const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Visit ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
 
 const cfAnalytics = config.cloudflareAnalyticsToken ? `\n<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(config.cloudflareAnalyticsToken)}"}'></script>` : "";
+const skimlinksScript = config.skimlinksPublisherId ? `\n<script defer src="https://s.skimresources.com/js/${esc(config.skimlinksPublisherId)}.skimlinks.js"></script>` : "";
 const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome = false }) => `<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -90,8 +91,8 @@ const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome
   <div><h4>${esc(config.brand)}</h4><p style="color:#94a3b8;margin:0 0 10px;">Free wedding budget allocator, cost-per-guest estimator &amp; monthly savings planner for UK &amp; US couples.</p><a href="/downloads/wedding-12-month-countdown.ics" download>Download Free 12-Month .ics</a></div>
   <div><h4>Wedding Tools</h4><ul><li><a href="/">Wedding Budget Calculator</a></li><li><a href="/guest-cost-calculator/">Cost-Per-Guest Calculator</a></li><li><a href="/wedding-planners/">Planner White-Label Kit (£${config.tier2LaunchPriceGbp})</a></li><li><a href="/partners/">Partners &amp; Sponsorships</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
   <div><h4>Popular Budgets</h4><ul>${scenarios.slice(0, 6).map((s) => `<li><a href="/budgets/${s.slug}/">${esc(s.title)}</a></li>`).join("")}</ul></div>
-</div><div class="footer-legal"><p style="margin:0;">100% browser-side calculator — zero cookies, zero data stored. Some links may be partner links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
-<script type="module" src="/assets/app.js"></script></body></html>`;
+</div><div style="border-top:1px solid rgba(255,255,255,0.12);margin-top:20px;padding-top:14px;font-size:0.84rem;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;"><strong style="color:#e2e8f0;">Related free tools:</strong><a href="https://quarterkituk.co.uk/" target="_blank" rel="noopener">QuarterKit UK</a><a href="https://invoicemint-90u.pages.dev/" target="_blank" rel="noopener">InvoiceMint</a><a href="https://damiensebc.github.io/landlordready-uk/" target="_blank" rel="noopener">LandlordReady UK</a><a href="https://scorpshift-us.pages.dev/" target="_blank" rel="noopener">SCorpShift US</a></div><div class="footer-legal"><p style="margin:0;">100% browser-side calculator — zero cookies, zero data stored. Some links may be partner links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
+<script type="module" src="/assets/app.js"></script>${skimlinksScript}</body></html>`;
 
 const calcWidget = ({ budget = 20000, guests = 80, cur = "GBP", heading = "Interactive Wedding Budget & Savings Calculator" } = {}) => `<div class="card" data-wedding-calc id="calculator">
   <h2 style="margin-top:0;">${esc(heading)}</h2>
@@ -136,6 +137,17 @@ reg("/", layout({
       ${scenarios.map((s) => `<a class="card" data-dir-card data-search="${esc(s.title + " " + s.group)}" href="/budgets/${s.slug}/" style="padding:16px;display:block;"><div class="mtd-pill" style="margin-bottom:6px;">${esc(s.group)}</div><div style="font-weight:700;color:var(--navy);">${esc(s.title)}</div><div style="font-size:0.8rem;color:var(--ink-soft);">${s.guests} guests &bull; ${s.cur}</div></a>`).join("\n      ")}
     </div>
   </div></section>
+  <section class="section" style="padding-top:0;"><div class="container"><div class="card" style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;">
+    <h2 style="color:#fff;margin-top:0;">Free 12-Month Wedding Budget &amp; Vendor Deposit Checklist</h2>
+    <p style="color:#cbd5e1;margin:0 0 14px;">Keep every deposit, guest RSVP milestone &amp; supplier balance on track — zero spam.</p>
+    <form data-lead-form data-action="${esc(config.leadFormAction || "")}" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+      <input type="email" name="email" required placeholder="you@example.com" aria-label="Email address" style="flex:1;min-width:220px;padding:10px 12px;border-radius:var(--radius-sm);border:1px solid #475569;">
+      <input type="hidden" name="segment" value="Engaged Couple">
+      <input type="hidden" name="goal" value="Free 12-Month Wedding Budget & Vendor Deposit Checklist">
+      <button type="submit" class="btn btn-primary">Send Free Checklist</button>
+    </form>
+    <div data-lead-out aria-live="polite" style="display:none;margin-top:10px;font-size:0.9rem;"></div>
+  </div></div></section>
   <section class="section" style="background:var(--surface-alt);"><div class="container"><h2>Free Wedding Websites, Stationery &amp; Registries</h2>${affGrid()}${renderAmazonProducts()}</div></section>`,
 }), { priority: "1.0", changefreq: "weekly" });
 
