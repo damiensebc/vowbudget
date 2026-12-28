@@ -58,6 +58,17 @@ const reg = (route, html, { priority = "0.75", changefreq = "monthly" } = {}) =>
   sitemap.push({ loc: `${siteUrl}${norm}`, lastmod: config.lastUpdated, changefreq, priority });
 };
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
+const amazonUrl = (item) => {
+  const tag = (config.amazonAssociateTag || "").trim();
+  if (!tag) return item.url;
+  const sep = item.url.includes("?") ? "&" : "?";
+  return `${item.url}${sep}tag=${encodeURIComponent(tag)}`;
+};
+const renderAmazonProducts = () => {
+  const items = Array.isArray(config.amazonProducts) ? config.amazonProducts : [];
+  if (items.length === 0) return "";
+  return `<div style="margin-top:30px;"><h2 style="margin:0 0 8px;">Wedding Planning Essentials (Amazon UK)</h2><p style="font-size:0.9rem;color:var(--ink-soft);margin:0 0 16px;">Handpicked organisers, guest book kits, wax seals, and table styling picks to stretch your budget further. As an Amazon Associate I earn from qualifying purchases.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${items.map((p) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(p.badge)}</div><h3 style="margin:0 0 6px;">${esc(p.title)}</h3><p style="font-size:0.9rem;margin:0 0 10px;">${esc(p.bestFor)}</p><ul style="font-size:0.86rem;padding-left:18px;margin:0 0 14px;">${(p.highlights || []).map((h) => `<li>${esc(h)}</li>`).join("")}</ul><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(amazonUrl(p))}" target="_blank" rel="noopener noreferrer sponsored">${esc(p.ctaLabel || "Browse on Amazon UK")} &rarr;</a></div>`).join("")}</div></div>`;
+};
 const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Visit ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
 
 const cfAnalytics = config.cloudflareAnalyticsToken ? `\n<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(config.cloudflareAnalyticsToken)}"}'></script>` : "";
@@ -125,7 +136,7 @@ reg("/", layout({
       ${scenarios.map((s) => `<a class="card" data-dir-card data-search="${esc(s.title + " " + s.group)}" href="/budgets/${s.slug}/" style="padding:16px;display:block;"><div class="mtd-pill" style="margin-bottom:6px;">${esc(s.group)}</div><div style="font-weight:700;color:var(--navy);">${esc(s.title)}</div><div style="font-size:0.8rem;color:var(--ink-soft);">${s.guests} guests &bull; ${s.cur}</div></a>`).join("\n      ")}
     </div>
   </div></section>
-  <section class="section" style="background:var(--surface-alt);"><div class="container"><h2>Free Wedding Websites, Stationery &amp; Registries</h2>${affGrid()}</div></section>`,
+  <section class="section" style="background:var(--surface-alt);"><div class="container"><h2>Free Wedding Websites, Stationery &amp; Registries</h2>${affGrid()}${renderAmazonProducts()}</div></section>`,
 }), { priority: "1.0", changefreq: "weekly" });
 
 for (const s of scenarios) {
@@ -165,7 +176,7 @@ reg("/toolkit/", layout({
   body: `<section class="hero hero-compact"><div class="container"><h1>VowBudget Wedding Command Center</h1></div></section><section class="section"><div class="container"><div class="two-col">
     <div class="card"><div class="mtd-pill">Tier 1 &bull; Couples</div><h2>£${config.tier1LaunchPriceGbp} <span style="font-size:0.9rem;color:var(--ink-soft);text-decoration:line-through;">£${config.tier1PriceGbp}</span></h2><h3>${esc(config.tier1Name)}</h3><ul><li>Master Wedding Budget &amp; Deposit Tracker (.xlsx)</li><li>Guest List, RSVP, Dietary &amp; Table Matrix (.xlsx)</li><li>12-Month Countdown Calendar (.ics)</li><li>Day-of Timeline Template (HTML/PDF)</li></ul><a class="btn btn-primary" href="${esc(config.tier1CheckoutUrl)}" target="_blank" rel="noopener">Get Command Center &rarr;</a></div>
     <div class="card" style="border:2px solid var(--emerald);"><div class="mtd-pill">Tier 2 &bull; Wedding Planners</div><h2>£${config.tier2LaunchPriceGbp} <span style="font-size:0.9rem;color:var(--ink-soft);text-decoration:line-through;">£${config.tier2PriceGbp}</span></h2><h3>${esc(config.tier2Name)}</h3><ul><li>Unlimited-couple white-label licence</li><li>Unbranded Excel &amp; timeline templates</li></ul><a class="btn btn-primary" href="${esc(config.tier2CheckoutUrl)}" target="_blank" rel="noopener">Get Planner Kit &rarr;</a></div>
-  </div></div></section>`,
+  </div>${renderAmazonProducts()}</div></section>`,
 }), { priority: "0.95", changefreq: "weekly" });
 
 reg("/embed/", layout({

@@ -18,6 +18,61 @@
   "tier2PriceGbp": 149,
   "tier2LaunchPriceGbp": 99,
   "tier2CheckoutUrl": "https://payhip.com/b/1KkfZ",
+  "amazonAssociateTag": "quarterkituk-21",
+  "amazonProducts": [
+    {
+      "id": "wedding-planner-binder",
+      "title": "Wedding Planner Binders & Organisers",
+      "badge": "Planning Essentials",
+      "bestFor": "Hardback ring-bound organisers with pockets for venue contracts, fabric swatches, supplier quotes, and seating notes.",
+      "highlights": [
+        "Tabbed sections for budgets, guests & suppliers",
+        "Zip pockets for receipts & swatch samples",
+        "Doubles as a keepsake after the big day"
+      ],
+      "url": "https://www.amazon.co.uk/s?k=wedding+planner+book+and+organiser+uk",
+      "ctaLabel": "Browse planners on Amazon UK"
+    },
+    {
+      "id": "guest-book-instant-cam",
+      "title": "Instant Camera & Guest Book Kits",
+      "badge": "Reception Keepsakes",
+      "bestFor": "Audio/Polaroid-style guest books with photo corners and metallic pens for a fun, personal wedding reception table.",
+      "highlights": [
+        "Complete guest book + pen + sticker bundles",
+        "Easy budget alternative to a full photobooth",
+        "Fits rustic, modern & marquee venues"
+      ],
+      "url": "https://www.amazon.co.uk/s?k=wedding+guest+book+instant+camera+kit",
+      "ctaLabel": "Browse guest book kits on Amazon UK"
+    },
+    {
+      "id": "diy-invite-wax-seal",
+      "title": "DIY Invitation & Wax Seal Kits",
+      "badge": "Save on Stationery",
+      "bestFor": "Cut designer print bills by finishing vellum jackets, envelopes, and save-the-dates with custom wax seals and ribbons.",
+      "highlights": [
+        "Wax seal stamps, melting spoons & bead colours",
+        "High-end look at a fraction of bespoke prices",
+        "Pairs cleanly with printed home templates"
+      ],
+      "url": "https://www.amazon.co.uk/s?k=diy+wedding+invitation+kit+wax+seal",
+      "ctaLabel": "Browse wax seal kits on Amazon UK"
+    },
+    {
+      "id": "table-numbers-place-cards",
+      "title": "Table Number Holders & Place Cards",
+      "badge": "Table Styling",
+      "bestFor": "Reusable gold, acrylic, or wooden table number stands and blank place cards to finish reception tables affordably.",
+      "highlights": [
+        "Bulk multi-packs for 50–150+ guest lists",
+        "Neutral styles easy to resell after the wedding",
+        "Fast Prime delivery for last-minute top-ups"
+      ],
+      "url": "https://www.amazon.co.uk/s?k=wedding+table+number+holders+place+cards",
+      "ctaLabel": "Browse table styling on Amazon UK"
+    }
+  ],
   "affiliates": [
     { "id": "zola", "name": "Zola", "badge": "Best free wedding website & registry", "priceNote": "Free website, RSVP & registry tools", "bestFor": "Couples building free RSVP sites, seating charts & cash funds in one place.", "highlights": ["Zero-cost RSVP & guest list manager", "Integrated gift & honeymoon cash registry", "Matching invitations & save-the-dates"], "url": "https://www.zola.com/", "affiliateNote": "Swap with Impact/CJ wedding affiliate link" },
     { "id": "minted", "name": "Minted", "badge": "Designer wedding stationery", "priceNote": "Free sample kit available", "bestFor": "Couples ordering bespoke save-the-dates, invitations, menus & seating charts.", "highlights": ["Free guest addressing included", "Matching digital + print wedding suites", "Frequent 15%–20% seasonal promos"], "url": "https://www.minted.com/wedding", "affiliateNote": "Swap with ShareASale/Impact affiliate (up to 15%)" },
