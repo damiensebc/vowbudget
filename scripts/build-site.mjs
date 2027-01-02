@@ -2,6 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { calculateWeddingBudget } from "../src/lib/weddingEngine.mjs";
+import {
+  buildDatasetJsonLd,
+  buildGeoFiles,
+  isTrackedAffiliateUrl,
+  partnerLinkAttrs,
+  renderPartnerCaptureModal,
+  sortAffiliatesTrackedFirst,
+} from "./geoAffiliateHelper.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
@@ -95,7 +103,7 @@ const renderAmazonProducts = () => {
   if (items.length === 0) return "";
   return `<div style="margin-top:30px;"><h2 style="margin:0 0 8px;">Wedding Planning Essentials (Amazon UK)</h2><p style="font-size:0.9rem;color:var(--ink-soft);margin:0 0 16px;">Handpicked organisers, guest book kits, wax seals, and table styling picks to stretch your budget further. As an Amazon Associate I earn from qualifying purchases.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${items.map((p) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(p.badge)}</div><h3 style="margin:0 0 6px;">${esc(p.title)}</h3><p style="font-size:0.9rem;margin:0 0 10px;">${esc(p.bestFor)}</p><ul style="font-size:0.86rem;padding-left:18px;margin:0 0 14px;">${(p.highlights || []).map((h) => `<li>${esc(h)}</li>`).join("")}</ul><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(amazonUrl(p))}" target="_blank" rel="noopener noreferrer sponsored">${esc(p.ctaLabel || "Browse on Amazon UK")} &rarr;</a></div>`).join("")}</div></div>`;
 };
-const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Visit ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
+const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${sortAffiliatesTrackedFirst(config.affiliates).map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored"${partnerLinkAttrs(a)}>Visit ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
 
 const cfAnalytics = config.cloudflareAnalyticsToken ? `\n<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(config.cloudflareAnalyticsToken)}"}'></script>` : "";
 const skimlinksScript = config.skimlinksPublisherId ? `\n<script defer src="https://s.skimresources.com/js/${esc(config.skimlinksPublisherId)}.skimlinks.js"></script>` : "";
@@ -118,6 +126,13 @@ const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome
   <div><h4>Wedding Tools</h4><ul><li><a href="/">Wedding Budget Calculator</a></li><li><a href="/guest-cost-calculator/">Cost-Per-Guest Calculator</a></li><li><a href="/wedding-planners/">Planner White-Label Kit (£${config.tier2LaunchPriceGbp})</a></li><li><a href="/partners/">Partners &amp; Sponsorships</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
   <div><h4>Popular Budgets</h4><ul>${scenarios.slice(0, 6).map((s) => `<li><a href="/budgets/${s.slug}/">${esc(s.title)}</a></li>`).join("")}</ul></div>
 </div><div style="border-top:1px solid rgba(255,255,255,0.12);margin-top:20px;padding-top:14px;font-size:0.84rem;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;"><strong style="color:#e2e8f0;">Related free tools:</strong><a href="https://quarterkituk.co.uk/" target="_blank" rel="noopener">QuarterKit UK</a><a href="https://invoicemint-90u.pages.dev/" target="_blank" rel="noopener">InvoiceMint</a><a href="https://damiensebc.github.io/landlordready-uk/" target="_blank" rel="noopener">LandlordReady UK</a><a href="https://scorpshift-us.pages.dev/" target="_blank" rel="noopener">SCorpShift US</a></div><div class="footer-legal"><p style="margin:0;">100% browser-side calculator — zero cookies, zero data stored. Some links may be partner links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
+${renderPartnerCaptureModal({
+  brand: config.brand,
+  leadFormAction: config.leadFormAction || "",
+  toolkitUrl: "/toolkit/",
+  toolkitLabel: `Wedding Command Center (£${config.tier1LaunchPriceGbp})`,
+  livePartner: config.affiliates.find((a) => isTrackedAffiliateUrl(a.url)) || null,
+})}
 <script type="module" src="/assets/app.js"></script>${skimlinksScript}</body></html>`;
 
 const calcWidget = ({ budget = 20000, guests = 80, cur = "GBP", heading = "Interactive Wedding Budget & Savings Calculator" } = {}) => `<div class="card" data-wedding-calc id="calculator">
@@ -147,7 +162,16 @@ reg("/", layout({
   title: `VowBudget — Free Wedding Budget Breakdown & Cost-Per-Guest Calculator`,
   description: "Plan your entire wedding budget in 60 seconds: 10-category allocation, cost-per-guest math, monthly savings target & 45+ UK/US budget templates.",
   canonicalPath: "/",
-  ldBlocks: [{ "@context": "https://schema.org", "@type": "WebApplication", name: "VowBudget Wedding Calculator", url: `${siteUrl}/`, applicationCategory: "LifestyleApplication", offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" } }],
+  ldBlocks: [
+    buildDatasetJsonLd({
+      config,
+      siteUrl,
+      name: "UK & US Wedding Budget Allocation & Cost-Per-Guest Dataset",
+      description: "10-category wedding budget benchmarks, guest cost multipliers, and monthly savings plans across UK and US scenarios.",
+      keywords: ["Wedding Budget Calculator", "Cost Per Guest", "UK Wedding Budget", "US Wedding Budget"],
+    }),
+    { "@context": "https://schema.org", "@type": "WebApplication", name: "VowBudget Wedding Calculator", url: `${siteUrl}/`, applicationCategory: "LifestyleApplication", offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" } },
+  ],
   body: `<section class="hero"><div class="container">
     <div class="eyebrow">UK (£) &amp; US ($) &bull; Zero-Stress Wedding Planning</div>
     <h1>Smart Wedding Budget &amp; Cost-Per-Guest Calculator</h1>
@@ -257,7 +281,36 @@ reg("/partners/", layout({
 }), { priority: "0.6" });
 
 writeOut("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((e) => `  <url><loc>${esc(e.loc)}</loc><lastmod>${e.lastmod}</lastmod><changefreq>${e.changefreq}</changefreq><priority>${e.priority}</priority></url>`).join("\n")}\n</urlset>\n`);
-writeOut("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
+const { llmsTxt, llmsFullTxt } = buildGeoFiles({
+  config,
+  siteUrl,
+  summary: "Free UK (£) and US ($) wedding budget allocator, 10-category breakdown, cost-per-guest estimator, and monthly savings planner.",
+  tablesMd: [
+    "## Typical 10-Category Allocation (£20,000, 80 Guests)",
+    "| Category | Allocated Amount | Share |",
+    "| :--- | :--- | :--- |",
+    ...(calculateWeddingBudget({ totalBudget: 20000, guests: 80, monthsUntilWedding: 12 }).allocations || []).map(
+      (c) => `| ${c.label} | £${Math.round(c.amount).toLocaleString("en-GB")} | ${Math.round((c.pct || 0) * 100)}% |`
+    ),
+  ].join("\n"),
+  sections: [
+    {
+      heading: "Core Tools & Scenarios",
+      items: [
+        { label: "Wedding Budget Calculator", url: `${siteUrl}/`, desc: "10-category budget breakdown & savings schedule." },
+        { label: "Cost-Per-Guest Calculator", url: `${siteUrl}/guest-cost-calculator/`, desc: "Check true marginal cost per extra guest." },
+        ...scenarios.slice(0, 8).map((s) => ({
+          label: s.title,
+          url: `${siteUrl}/budgets/${s.slug}/`,
+          desc: `Tailored budget plan: ${s.title}.`,
+        })),
+      ],
+    },
+  ],
+});
+writeOut("llms.txt", llmsTxt);
+writeOut("llms-full.txt", llmsFullTxt);
+writeOut("robots.txt", `User-agent: *\nAllow: /\nAllow: /llms.txt\nAllow: /llms-full.txt\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeOut("_headers", `/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n\n/assets/*\n  Cache-Control: public, max-age=604800\n\n/embed/widget/*\n  ! X-Frame-Options\n  Content-Security-Policy: frame-ancestors *\n`);
 writeOut(`${config.indexNowKey}.txt`, `${config.indexNowKey}\n`);
 console.log(`Built ${sitemap.length} pages into dist/.`);
